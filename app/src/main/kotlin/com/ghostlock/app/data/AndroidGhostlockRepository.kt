@@ -618,17 +618,25 @@ class AndroidGhostlockRepository(context: Context) : GhostlockRepository {
     ): Boolean {
         val release = System.getProperty("os.version", "").orEmpty()
         val config = profileController.load(release, pair)
+        /*
+         * The chain's W1 is the CVE-2026-98260 engine now: it calibrates the kmem event ids
+         * and derives the KASLR slide from trace_pipe_raw itself, so it does not consume the
+         * profile at all.  The bundled profile for this kernel is deliberately empty -- it
+         * only marks the release as known to [BuiltinProfileCatalog] -- so a missing or
+         * incomplete document must warn, not block.  The legacy 43499 engine still needs a
+         * full profile and keeps its own hard gate in the local-run path.
+         */
         val profileBlob = profileController.nativeDocument(config)
-        if (!config.hasProfile || profileBlob == null) {
-            onLog("error: profile is unavailable for $release")
-            return false
+            ?: NativeProfileDocument.from(release, null, null) { null }.toBinary()
+        if (!config.hasProfile) {
+            onLog("[*] $release 没有完整 profile：98260 W1 不使用 profile，用空 profile 继续")
         }
         if (config.invalidPaths.isNotEmpty()) {
             onLog(
-                "error: profile has ${config.invalidPaths.size} invalid field(s): " +
-                    config.invalidPaths.take(6).joinToString(),
+                "[*] profile 有 ${config.invalidPaths.size} 个字段缺失/无效（" +
+                    config.invalidPaths.take(4).joinToString() +
+                    "）：98260 W1 不使用 profile，继续",
             )
-            return false
         }
         /* The chain's uid-2000 steps run over the wireless-debugging channel now. Pairing is
          * the standing authorization, so the connection may simply not exist yet when the
