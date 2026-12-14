@@ -195,7 +195,7 @@ object ChainSpec {
      * bundles no `ksud` of its own, so `prepareKsud` ends up using the copy this app carries; the
      * other ids it tries are managers a user may already have installed.
      */
-    const val KSU_MANAGER_PACKAGE = "me.weishu.kernelsu"
+    const val KSU_MANAGER_PACKAGE = "com.sukisu.nova"
 
     /** Module name the kernel knows `kread_min.ko` by (`insmod` / `rmmod`). */
     const val KREAD_MODULE = "kread_min"
