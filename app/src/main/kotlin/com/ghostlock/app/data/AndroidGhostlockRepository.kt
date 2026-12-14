@@ -633,9 +633,8 @@ class AndroidGhostlockRepository(context: Context) : GhostlockRepository {
         }
         if (config.invalidPaths.isNotEmpty()) {
             onLog(
-                "[*] profile 有 ${config.invalidPaths.size} 个字段缺失/无效（" +
-                    config.invalidPaths.take(4).joinToString() +
-                    "）：98260 W1 不使用 profile，继续",
+                "[*] profile 字段缺失/无效：${config.invalidPaths.size} 个，" +
+                    "98260 W1 不使用 profile，继续",
             )
         }
         /* The chain's uid-2000 steps run over the wireless-debugging channel now. Pairing is
