@@ -74,7 +74,7 @@ HOST_CXX ?= c++
 HOST_CXXFLAGS := -std=c++20 -fno-rtti -Wall -Wextra -Wconversion -Wsign-conversion
 HOST_BUILD_DIR := .build/host
 
-.PHONY: all clean product magica2jni
+.PHONY: all clean product magica2jni w98260
 
 all: ghostlock
 
@@ -91,6 +91,25 @@ $(NATIVE_BUILD_DIR)/%.o: %.c $(HDRS)
 $(NATIVE_BUILD_DIR)/%.o: %.cpp $(HDRS)
 	@mkdir -p $(dir $@)
 	$(NDK_CXX) $(CXXFLAGS) -c $< -o $@
+
+# ---------------------------------------------------------------------------
+# libghost98260.so -- the chain's CVE-2026-98260 SELinux engine.
+#
+# This is the W1 core the root chain runs now: see tools/w98260/README.md.  It
+# is a standalone static-ABI-free POSIX program (no libc++), built as a PIE
+# executable that the shell user executes over the adb channel, exactly like
+# libghostlock.so.  The file is named *.so only because it is packaged through
+# jniLibs, like libghostlock.so / libksud.so / libadbcli.so.
+# ---------------------------------------------------------------------------
+W98260_SRC := tools/w98260/pd2304plant.c
+W98260_BIN := .build/jni/libghost98260.so
+
+w98260: $(W98260_BIN)
+
+$(W98260_BIN): $(W98260_SRC) Makefile
+	@mkdir -p $(dir $@)
+	$(NDK_CC) -std=gnu11 -O2 -Wall -Wextra -Wno-unused-parameter \
+	  -fPIE -pie -pthread -o $@ $<
 
 # ---------------------------------------------------------------------------
 # libmagica2.so -- the ported Magica root-shell JNI library.

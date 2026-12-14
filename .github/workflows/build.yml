@@ -92,7 +92,10 @@ jobs:
           export ANDROID_NDK_HOME="${{ runner.temp }}/ondk"
           export NDK_ROOT="$ANDROID_NDK_HOME"
           make ghostlock
+          make w98260
           "${{ runner.temp }}/ondk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-all ghostlock || true
+          file .build/jni/libghost98260.so
+          readelf -h .build/jni/libghost98260.so | grep -E 'Class|Machine'
 
       # Both payloads come from the **same upstream `main` CI run**, head 8662564, so the pair is
       # self-consistent (see prebuilt/sukisu-ci-main-8662564/README.md). It is a CI build rather than
