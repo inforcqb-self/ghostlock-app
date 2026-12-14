@@ -158,6 +158,8 @@ android {
              * KernelSU's `ksud` -- its built-in `resetprop` is what the chain calls. */
             keepDebugSymbols += "**/libadbcli.so"
             keepDebugSymbols += "**/libksud.so"
+            /* The 98260 engine is an ELF executable, not a library: keep the strip away. */
+            keepDebugSymbols += "**/libghost98260.so"
         }
         dex {
             useLegacyPackaging = true
@@ -192,6 +194,7 @@ tasks.named("preBuild") {
     dependsOn(rootProject.tasks.named("prepareGhostlockJniLibs"))
     dependsOn(rootProject.tasks.named("prepareGhostlockExtractJniLibs"))
     dependsOn(rootProject.tasks.named("prepareMagica2JniLibs"))
+    dependsOn(rootProject.tasks.named("prepareW98260JniLibs"))
     dependsOn(generateBuildInfo)
 }
 

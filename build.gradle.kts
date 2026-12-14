@@ -171,3 +171,28 @@ tasks.register<Copy>("prepareGhostlockExtractJniLibs") {
     into("app/src/main/jniLibs/arm64-v8a")
     rename { "libextract.so" }
 }
+
+/* ---- CVE-2026-98260 SELinux engine (libghost98260.so) ---------------------
+ * The root chain's W1 step runs this engine instead of the CVE-2026-43499
+ * write core.  Built by the root Makefile target `w98260` with the same ONDK
+ * clang that builds the app's own binary, then packaged through jniLibs the
+ * same way (see tools/w98260/README.md).
+ */
+tasks.register<Exec>("buildW98260Native") {
+    description = "buildW98260Native"
+    workingDir(rootDir)
+    commandLine("make", "w98260")
+    val ndk = resolveNdkDir()
+    environment("ANDROID_NDK_HOME", ndk)
+    environment("NDK_ROOT", ndk)
+    inputs.files(file("tools/w98260/pd2304plant.c"), file("Makefile"))
+    outputs.file(file(".build/jni/libghost98260.so"))
+}
+
+tasks.register<Copy>("prepareW98260JniLibs") {
+    description = "prepareW98260JniLibs"
+    dependsOn("buildW98260Native")
+    from(".build/jni/libghost98260.so")
+    into("app/src/main/jniLibs/arm64-v8a")
+    rename { "libghost98260.so" }
+}
