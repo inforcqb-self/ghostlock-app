@@ -117,7 +117,7 @@ class W1Stage(private val context: Context) {
             }
             shown = emitNewLines(text, shown, onLog)
             if (text.contains(ChainSpec.W1_LANDED_MARKER)) {
-                onLog("[+] W1 落地：${ChainSpec.W1_LANDED_MARKER}（SELinux 已翻成 permissive；engine 退出）")
+                onLog("[+] W1 落地：${ChainSpec.W1_LANDED_MARKER}")
                 return true
             }
             val elapsed = System.currentTimeMillis() - started
