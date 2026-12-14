@@ -1045,7 +1045,13 @@ private fun RunActions(
      * Magica command plane, so the button must not be greyed out for a missing pairing. */
     val adbReady = state.wirelessStatus != WirelessChannelStatus.NOT_PAIRED
     val supported = state.kernelSupported && (adbReady || state.part2Ready)
-    val profileValid = state.profileInvalidPaths.isEmpty()
+    /*
+     * The chain's W1 is the CVE-2026-98260 engine: it calibrates its own kmem event ids and
+     * derives the KASLR slide from trace_pipe_raw, so it never reads the profile.  The empty /
+     * borrowed 5.15.197 profile therefore must not grey out 一键 root -- the invalid-field
+     * highlighting stays in the advanced screen, but it is not a run gate any more.
+     */
+    val profileValid = true
     RunButton(
         running = state.running,
         supported = supported,

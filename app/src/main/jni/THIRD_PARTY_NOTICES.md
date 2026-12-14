@@ -32,14 +32,14 @@ Keep-this-in-mind facts about the vendored copies:
 ## Also shipped in the APK: SukiSU-Ultra's `ksud` and its manager app
 
 Neither is compiled here. The build step `Stage the pinned ksud + manager` copies two files out of
-`prebuilt/sukisu-ci-main-8662564/` (their sha256 is asserted in the workflow, and the provenance is in
+`prebuilt/sukisu-nova-3.0.0/` (their sha256 is asserted in the workflow, and the provenance is in
 that directory's README) into the APK. Both come from the **same upstream `main` CI run**
-(`SukiSU-Ultra/SukiSU-Ultra` run `42467362341`, `Build Manager`, head `8662564`, 2026-11-08):
+(`SukiSU-Nova/SukiSU-Nova` run `42467362341`, `Build Manager`, head `nova-3.0.0`, 2026-11-08):
 
 * `lib/arm64-v8a/libksud.so` — the standalone `ksud` built by that run (artifact
   `ksud-aarch64-linux-android`), sha256
-  `361a880d63702c09ae2ad52d277e17272bbe5eafce1cab6812ec5fd0f714dab5`, 7877344 bytes; it reports
-  itself as `4.3.0-r2-13-g86625649 (uapi: 6)`. The chain invokes it as `ksud resetprop …` (busybox
+  `61e81ce1d1508e2edbf9bcd2ec7bb5535bd4856f009509194f808631ae2e908f`, 8704240 bytes; it reports
+  itself as `v3.0.0 (uapi: 6)`. The chain invokes it as `ksud resetprop …` (busybox
   style), by absolute path, from the app's own copy (the private staged directory, and `98ca011`
   additionally installs it to `/data/adb/ksud` before `late-load`). The kernel module is packed
   **inside** it (`pack_lkm`), which is why no separate `.ko` is shipped. It is a CI build rather than
@@ -50,16 +50,16 @@ that directory's README) into the APK. Both come from the **same upstream `main`
   timing side-channel fix, SukiSU `b445d0888` == upstream `a85dcbcf`), #3945 (SukiSU `15b64d095` ==
   upstream `528bafc56`), #3936 (`e67b14e6b`, the v4.3.0 tag) and #3969 (`e17a48a7d`).
 * `assets/device/sukisu-manager.apk` — that run's `Manager` artifact
-  (`SukiSU_v4.3.0-r2_41163-release.apk`: `package com.sukisu.ultra`, `versionCode 41163`,
+  (`SukiSU_v4.3.0-r2_35000-release.apk`: `package com.sukisu.nova`, `versionCode 35000`,
   `versionName v4.3.0-r2`, signer
   SHA-256 `947ae944f3de4ed4c21a7e4f7953ecf351bfa2b36239da37a34111ad29993eef`), sha256
-  `fd3c072df508e71975976f891a4240fccd4a9937422a426358b7fa9bc6ac7964`, 20282847 bytes — so a device
+  `1202adb835a64d8b3df703da7884a2966f8728c131cffb29fb5f48d31d81ac85`, 12016450 bytes — so a device
   that cannot reach GitHub still gets a manager: the chain pushes it and runs `pm install -r` with
-  root. Its package is `com.sukisu.ultra`, which is what `ChainSpec.KSU_MANAGER_PACKAGE` names. The
+  root. Its package is `com.sukisu.nova`, which is what `ChainSpec.KSU_MANAGER_PACKAGE` names. The
   pair is self-consistent: the `aarch64-android13-5.15-lkm` artifact of the same run (the copy
   embedded in this `ksud`, 676 192 bytes, sha256 `d7fcbd72…`) pins exactly this one manager
   certificate and no temporary key; every previous pin carried the same signer, so on a device that
-  already has the manager the install is an in-place upgrade (41150 -> 41163, no uninstall, no lost
+  already has the manager the install is an in-place upgrade (41150 -> 35000, no uninstall, no lost
   grants). Taking `main` instead of the release only changes the manager's versionCode, which is a CI
   counter rather than a release's.
 

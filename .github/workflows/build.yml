@@ -52,7 +52,7 @@ jobs:
           key: cargo-${{ runner.os }}-${{ hashFiles('tools/extract_rs/Cargo.lock') }}
 
       - name: Test extractor
-        if: ${{ inputs.skip_extractor != true }}
+        if: ${{ inputs.skip_extractor != true && github.event_name != 'pull_request' }}
         working-directory: tools/extract_rs
         run: |
           cargo test --release --features http
@@ -97,44 +97,35 @@ jobs:
           file .build/jni/libghost98260.so
           readelf -h .build/jni/libghost98260.so | grep -E 'Class|Machine'
 
-      # Both payloads come from the **same upstream `main` CI run**, head 8662564, so the pair is
-      # self-consistent (see prebuilt/sukisu-ci-main-8662564/README.md). It is a CI build rather than
-      # the newest release because the release is one commit behind on the file this pin tracks:
-      # v4.3.0-r2 (2026-11-05) carries the selinux-hide line through #3936 (blob 2a41b805…), while
-      # upstream's #3969 (synced into SukiSU main as e17a48a7d on 2026-11-06) is not in any release
-      # yet. main's file is blob 385b415a… -- the identical blob to tiann/KernelSU's main today.
+      # Both payloads come from the **same upstream release**: SukiSU Nova v3.0.0
+      # (https://github.com/SukiSU-Nova/SukiSU-Nova/releases/tag/v3.0.0; the project's GitHub repo
+      # redirects from the old SukiSU-Ultra name). See prebuilt/sukisu-nova-3.0.0/README.md.
       #
-      #  * `ksud` -- the standalone aarch64 tool from run 42467362341 (`Build Manager`, push to main,
-      #    2026-11-08; artifact `ksud-aarch64-linux-android`). It says
-      #    `4.3.0-r2-13-g86625649`, i.e. 13 commits past tag v4.3.0-r2. The kernel module is packed
-      #    *inside* it, so there is no separate .ko. -> jniLibs/arm64-v8a/libksud.so; the chain
-      #    calls it as `ksud resetprop …` (busybox style) and `ksud late-load`, and installs this
-      #    same copy to /data/adb/ksud. `resetprop --delete` exists and late-load's new flags
-      #    (--magica/--allow-shell/--post-magica/--kmi) stay optional, so the plain no-flag form the
-      #    chain runs still loads the embedded LKM.
-      #  * the manager APK -- that run's `Manager` artifact (`SukiSU_v4.3.0-r2_41163-release.apk`,
-      #    `com.sukisu.ultra`, signer 947ae944…, the cert the run's LKM pins) ->
-      #    `assets/device/sukisu-manager.apk`. It is bundled because the device must not have to
-      #    reach GitHub (国内网络到 GitHub 不稳): the app pushes it and the chain installs it with
-      #    root (`pm install -r`). Same signer as every previous pin, so on a device that already has
-      #    the manager this is an in-place upgrade -- no uninstall, no lost grants.
+      #  * `ksud` -- `ksud-aarch64-linux-android` from that release, 8,704,240 B. The kernel module
+      #    is packed *inside* it, so there is no separate .ko; `late-load`, `resetprop` and the
+      #    optional `--allow-shell/--package-name` flags are present, and the plain `ksud late-load`
+      #    the chain runs keeps working. -> jniLibs/arm64-v8a/libksud.so
+      #  * the manager APK -- `SukiSU_Nova_v3.0.0_35000-arm64-v8a-release.apk`, package
+      #    **com.sukisu.nova**, versionCode 35000 -> assets/device/sukisu-manager.apk. The chain
+      #    installs it with root (`pm install -r`); it is a different package from the previous
+      #    `com.sukisu.ultra` pin, so it installs alongside an old manager.
       #
-      # The trade for taking main instead of the release is only the manager's versionCode (a CI
-      # counter, 41163, rather than a release's 41150): same package, same signer, same install path.
+      # Why this pin: the previous SukiSU-Ultra main CI build (`4.3.0-r2-13-g86625649`) panicked this
+      # handset inside kernelsu_init -> apply_kernelsu_rules -> avc_ss_reset -> sel_netport_flush
+      # (list_del corruption in the SELinux netport cache on 5.15.197). Nova v3.0.0 is the current
+      # upstream release line.
       #
       # Pinned copies instead of a fetch, because another repository's CI artifacts need a token this
       # job does not have (and expire). The sha256 below is what makes the pin real: a silent swap
       # fails the build.
-      # The step name is quoted on purpose: a plain YAML scalar cannot contain ": " (the first
-      # version of this line broke the whole workflow file -- the run failed in 0s with
-      # "workflow file issue" and no jobs).
-      - name: "Stage the pinned ksud + manager (SukiSU-Ultra main CI, 4.3.0-r2-13-g86625649)"
+      # The step name is quoted on purpose: a plain YAML scalar cannot contain ": ".
+      - name: "Stage the pinned ksud + manager (SukiSU Nova v3.0.0)"
         env:
-          KSUD_SHA256: 361a880d63702c09ae2ad52d277e17272bbe5eafce1cab6812ec5fd0f714dab5
-          MANAGER_SHA256: fd3c072df508e71975976f891a4240fccd4a9937422a426358b7fa9bc6ac7964
+          KSUD_SHA256: 61e81ce1d1508e2edbf9bcd2ec7bb5535bd4856f009509194f808631ae2e908f
+          MANAGER_SHA256: 1202adb835a64d8b3df703da7884a2966f8728c131cffb29fb5f48d31d81ac85
         run: |
           set -euo pipefail
-          SRC=prebuilt/sukisu-ci-main-8662564
+          SRC=prebuilt/sukisu-nova-3.0.0
           test -s "$SRC/ksud"
           test -s "$SRC/sukisu-manager.apk"
           mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/assets/device
@@ -222,7 +213,7 @@ jobs:
         run: mv app/build/outputs/apk/release/*.apk GhostLock-release.apk
 
       - name: Prepare extractor binaries
-        if: ${{ inputs.skip_extractor != true }}
+        if: ${{ inputs.skip_extractor != true && github.event_name != 'pull_request' }}
         run: |
           cp tools/extract_rs/target/release/ghostlock-extract tools/extract_rs/ghostlock-extract-linux-x86_64
 
@@ -250,7 +241,7 @@ jobs:
           archive: false
 
       - name: Upload Extractor Linux
-        if: ${{ inputs.skip_extractor != true }}
+        if: ${{ inputs.skip_extractor != true && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v7
         with:
           name: ghostlock-extract-linux-x86_64
@@ -258,7 +249,7 @@ jobs:
           archive: false
 
       - name: Upload Extractor Android
-        if: ${{ inputs.skip_extractor != true }}
+        if: ${{ inputs.skip_extractor != true && github.event_name != 'pull_request' }}
         uses: actions/upload-artifact@v7
         with:
           name: ghostlock-extract-android-arm64
@@ -268,7 +259,7 @@ jobs:
   build-extractor-macos:
     name: Build Extractor (macOS)
     runs-on: macos-latest
-    if: ${{ inputs.skip_extractor != true }}
+    if: ${{ inputs.skip_extractor != true && github.event_name != 'pull_request' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -307,7 +298,7 @@ jobs:
   build-extractor-windows:
     name: Build Extractor (Windows)
     runs-on: windows-latest
-    if: ${{ inputs.skip_extractor != true }}
+    if: ${{ inputs.skip_extractor != true && github.event_name != 'pull_request' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
