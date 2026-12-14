@@ -23,8 +23,8 @@ import com.ghostlock.app.ui.wireless.WirelessDebuggingActivity
  * means they never have to switch back to the app.
  */
 object WirelessNotifications {
-    const val REPLY_KEY = "com.ghostlock.app.PAIRING_CODE"
-    const val ACTION_PAIRING_CODE = "com.ghostlock.app.action.PAIRING_CODE"
+    const val REPLY_KEY = "com.nova.gl.PAIRING_CODE"
+    const val ACTION_PAIRING_CODE = "com.nova.gl.action.PAIRING_CODE"
 
     private const val CHANNEL_ID = "ghostlock-wireless"
     private const val REQUEST_PAIRING_CODE = 0x61

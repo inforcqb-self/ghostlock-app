@@ -67,7 +67,9 @@ android {
         }
     }
     defaultConfig {
-        applicationId = "com.ghostlock.app"
+        /* New signing key / new package after the old one was flagged: the applicationId is
+     * the install identity (`com.nova.gl`), while `namespace` stays the Kotlin package. */
+    applicationId = "com.nova.gl"
         minSdk = 34
         targetSdk = 37
         versionCode = gitVersionCode
