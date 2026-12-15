@@ -232,13 +232,19 @@ object ChainSpec {
     /**
      * The start command. The 98260 engine takes no profile: it calibrates the kmem event ids
      * and derives the KASLR slide itself from `trace_pipe_raw`, then runs its `sel` stage.
+     * `-t 0` selects the non-zero `selptr` payload: it writes the slab page base at
+     * `selinux_state+0` (page byte0=0 -> enforcing=0, byte1 even -> checkreqprot=0,
+     * byte2 odd -> initialized=1; the engine skips pages whose byte2 would leave
+     * initialized=0; page bytes 3..7 dirty policycap[0..4], repaired afterwards by
+     * fix-selinux.sh). The old default `-t -7` zero store corrupts sel_netport_hash
+     * and panics on bind/exit, so `-t 0` is mandatory.
      * `setsid` still detaches it so the adb shell session can end without taking it down;
      * the log still goes to a file, never a pipe.
      */
     const val W1_START =
         "cd $DEVICE_DIR; " +
             "rm -f $W1_LOG; " +
-            "setsid $W1_ENGINE sel >$W1_LOG 2>&1 &"
+            "setsid $W1_ENGINE -t 0 sel >$W1_LOG 2>&1 &"
 
     /** Marker for [NON_IDEMPOTENT]: each run plants a new dangling timer node. */
     const val W1_START_MARK = "98260SEL"
